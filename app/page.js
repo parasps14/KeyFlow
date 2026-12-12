@@ -1,6 +1,6 @@
 'use client';
 import {useEffect, useState} from 'react';
-import {DEF} from '../lib/data';
+import {DEF, LESSONS} from '../lib/data';
 import {MobileInput} from '../lib/hooks';
 import TypingTest from '../components/TypingTest';
 import Learn from '../components/Learn';
@@ -37,7 +37,7 @@ export default function Page() {
     <main>
       {(tab === 'test' || tab === 'progress') && <section className="cards">{[['Tests done', n], ['Best WPM', Math.max(0, ...hist.map(h => h.wpm))], ['Avg accuracy', avg('acc') + '%'], ['Consistency', avg('cons') + '%']].map(([k, v]) => <div key={k}><span>{v}</span>{k}</div>)}</section>}
       <section key={tab} className="fade">
-        {tab === 'test' && <TypingTest S={S} set={set} lesson={lesson} onDone={done} exitLesson={() => setLesson(null)} note={note} paused={open} />}
+        {tab === 'test' && <TypingTest S={S} set={set} lesson={lesson} onDone={done} exitLesson={() => setLesson(null)} onNextLesson={() => { setNote(''); if (lesson.n < 9) setLesson(LESSONS[lesson.n + 1]); else { setLesson(null); setTab('learn'); } }} note={note} paused={open} />}
         {tab === 'learn' && <Learn les={les} start={l => { setLesson(l); setNote(''); setTab('test'); }} />}
         {tab === 'code' && (snippet ? <TypingTest key={snippet.id} S={S} set={set} snippet={snippet} onDone={done} exitSnippet={() => setSnippet(null)} note="" paused={open} /> : <Coding best={cb} start={setSnippet} />)}
         {tab === 'games' && <Games S={S} />}
