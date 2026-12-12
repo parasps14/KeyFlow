@@ -2,7 +2,7 @@
 import {memo, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {gen} from '../lib/data';
 import {snd} from '../lib/sound';
-import {useKeys, useRerender} from '../lib/hooks';
+import {useKeys, useRerender, useTouch} from '../lib/hooks';
 import Keyboard from './Keyboard';
 import Results from './Results';
 
@@ -15,9 +15,9 @@ const Text = memo(function Text({text, typed}) {
 const stats = (s, el) => { const ok = [...s.typed].filter((c, i) => c === s.text[i]).length, m = Math.max(el, .5) / 60;
   return {ok, bad: s.typed.length - ok, wpm: Math.round(ok / 5 / m), raw: Math.round(s.ks / 5 / m), acc: s.ks ? Math.round(ok / s.ks * 100) : 100}; };
 
-export default function TypingTest({S, set, lesson, snippet, exitSnippet, onDone, exitLesson, note, paused}) {
-  const re = useRerender(), [seed, setSeed] = useState(0), box = useRef(), tab = useRef(false), fin = useRef();
-  const mode = lesson || snippet ? 'words' : S.mode, amt = lesson ? 25 : snippet ? snippet.code.length : S.amt, again = () => setSeed(x => x + 1);
+export default function TypingTest({S, set, lesson, snippet, exitSnippet, onDone, exitLesson, onNextLesson, note, paused}) {
+  const re = useRerender(), touch = useTouch(), [seed, setSeed] = useState(0), box = useRef(), tab = useRef(false), fin = useRef();
+  const mode = lesson || snippet ? 'words' : S.mode, amt = lesson ? 25 : snippet ? snippet.code.length : S.amt, again = () => lesson && s.res && s.res.acc >= 90 ? onNextLesson() : setSeed(x => x + 1);   // passed lesson -> next lesson
   const text = useMemo(() => snippet ? snippet.code : gen(mode === 'words' ? amt : 400, S, lesson).join(' '), [seed, mode, amt, S.diff, S.punct, S.nums, S.caps, lesson, snippet]); // eslint-disable-line
   const g = useRef({});
   if (g.current.text !== text) g.current = {text, typed: '', t0: 0, ks: 0, mis: 0, back: 0, errs: {}, samples: [], lastMis: 0, res: null};
@@ -75,11 +75,11 @@ export default function TypingTest({S, set, lesson, snippet, exitSnippet, onDone
     <div className="live">
       <span className="t">{mode === 'time' ? Math.max(0, Math.ceil(amt - now)) : snippet ? `${Math.round(s.typed.length / text.length * 100)}%` : `${wc}/${amt}`}</span>
       <svg className="ring" viewBox="0 0 36 36"><circle className="bg" cx="18" cy="18" r="15" /><circle className="fg" cx="18" cy="18" r="15" pathLength="100" strokeDasharray={`${Math.min(100, st.wpm / 1.5)} 100`} /></svg>
-      <span>{st.wpm}<small>wpm</small></span><span>{st.acc}%<small>acc</small></span>
+      <span>{st.wpm}<small>wpm</small></span><span>{st.acc}%<small>acc</small></span><button onClick={again} title="Restart" aria-label="Restart">↻</button>
     </div>
     <div id="viewport" ref={box} className={snippet ? 'code' : ''} tabIndex={snippet ? 0 : undefined}><Text text={text} typed={s.typed} /></div>
-    <p className="hint">Start typing to begin · <kbd>Tab</kbd>+<kbd>Enter</kbd> or <kbd>Esc</kbd> restarts</p>
-    {S.kb && <Keyboard ch={text[s.typed.length]} fingers={S.fingers} />}
-    {r && <Results r={r} kind={snippet ? [snippet.title, snippet.lang] : [`${mode} ${amt}`, 'english']} note={note} again={again} repeat={repeat} />}
+    {touch ? <p className="hint">Tap the text (or the ⌨ button) to open the keyboard, then start typing</p> : <p className="hint">Start typing to begin · <kbd>Tab</kbd>+<kbd>Enter</kbd> or <kbd>Esc</kbd> restarts</p>}
+    {S.kb && !touch && <Keyboard ch={text[s.typed.length]} fingers={S.fingers} />}
+    {r && <Results r={r} kind={snippet ? [snippet.title, snippet.lang] : [`${mode} ${amt}`, 'english']} note={note} again={again} repeat={repeat} nextLabel={lesson ? (r.acc >= 90 ? (lesson.n < 9 ? 'Next lesson →' : 'Finish lessons') : 'Try again') : 'Next test'} />}
   </>;
 }
