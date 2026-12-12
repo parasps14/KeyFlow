@@ -1,6 +1,7 @@
 'use client';
 import {useEffect, useState} from 'react';
 import {DEF} from '../lib/data';
+import {MobileInput} from '../lib/hooks';
 import TypingTest from '../components/TypingTest';
 import Learn from '../components/Learn';
 import Games from '../components/Games';
@@ -43,6 +44,7 @@ export default function Page() {
         {tab === 'progress' && <Progress hist={hist} heat={heat} />}
       </section>
     </main>
+    {['test', 'code', 'games'].includes(tab) && <MobileInput />}
     {open && <div className="modal" onClick={() => setOpen(false)}><div className="pop" onClick={e => e.stopPropagation()}><h2>Settings</h2><div className="form">
       <label>Theme<select value={S.theme} onChange={e => set('theme', e.target.value)}><option value="dark">Dark</option><option value="light">Light</option><option value="amoled">AMOLED black</option></select></label>
       <label>Accent<input type="color" value={S.accent} onChange={e => set('accent', e.target.value)} /></label>

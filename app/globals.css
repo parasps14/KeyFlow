@@ -115,3 +115,10 @@ h2 small{font-size:14px;color:var(--dim);font-weight:400;margin-left:8px}
 .sw.fall{position:absolute;left:4px;right:4px;top:0;margin:0;will-change:transform}
 .rs{display:flex;gap:28px;justify-content:center;margin:6px 0 10px}
 .rs div{font-size:13px;color:#cfd3e0}.rs span{display:block;font:700 44px var(--font);color:var(--accent)}
+
+/* Mobile keyboard support */
+.mobile-input{position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0;font-size:16px;pointer-events:none}
+.kbfab{position:fixed;right:16px;bottom:16px;width:54px;height:54px;border-radius:50%;background:var(--accent);color:#111;font-size:24px;padding:0;box-shadow:0 6px 20px #0006;z-index:5}
+.kbfab:hover{background:var(--accent);color:#111}
+.live button{font-size:22px;padding:4px 10px}
+#viewport{-webkit-tap-highlight-color:transparent}
