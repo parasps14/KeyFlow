@@ -30,7 +30,7 @@ export default function Page() {
   const n = hist.length, avg = k => n ? Math.round(hist.reduce((a, b) => a + b[k], 0) / n) : 0;
   if (!ready) return <main><h1>KeyFlow – Free Touch Typing Trainer</h1><p className="hint">Typing speed test, touch typing lessons, C and C++ coding practice and typing games. Loading…</p></main>;
   return <>
-    <header className="nav"><b className="logo">keyflow</b>
+    <header className="nav"><b className="logo"><img src="/logo.svg" alt="" width="32" height="32" style={{verticalAlign: 'middle', marginRight: 8}} /><span>keyflow</span></b>
       <nav>{TABS.map(([id, l]) => <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{l}</button>)}
         <button onClick={() => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()}>Fullscreen</button>
         <button onClick={() => setOpen(true)}>Settings</button></nav></header>
