@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+ <linearGradient id="bg" x1="100" y1="70" x2="910" y2="960" gradientUnits="userSpaceOnUse"><stop stop-color="#172647"/><stop offset="1" stop-color="#090F21"/></linearGradient>
+ <linearGradient id="cyan" x1="300" y1="240" x2="760" y2="740" gradientUnits="userSpaceOnUse"><stop stop-color="#63F2FF"/><stop offset="1" stop-color="#24B9F2"/></linearGradient>
+ <linearGradient id="violet" x1="370" y1="320" x2="790" y2="790" gradientUnits="userSpaceOnUse"><stop stop-color="#C2A0FF"/><stop offset="1" stop-color="#7655F7"/></linearGradient>
+ <filter id="shadow" x="100" y="100" width="824" height="824" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="22"/></filter>
+</defs>
+<rect x="48" y="48" width="928" height="928" rx="230" fill="#000" opacity=".24" filter="url(#shadow)"/>
+<rect x="48" y="48" width="928" height="928" rx="230" fill="url(#bg)"/>
+<path d="M48 300c190-150 410-190 650-105 112 40 204 108 278 199V278C976 151 873 48 746 48H278C151 48 48 151 48 278v22Z" fill="#fff" opacity=".035"/>
+<!-- flowing K built from keycaps -->
+<rect x="214" y="246" width="196" height="532" rx="58" fill="url(#cyan)"/>
+<path d="M427 493 674 266c24-22 43-20 65 1l76 74c21 20 20 43-1 64L578 624 418 540Z" fill="url(#violet)"/>
+<path d="m473 562 100-101 250 224c22 20 22 42 1 63l-77 78c-21 21-44 21-65 0L473 562Z" fill="url(#cyan)"/>
+<!-- keycap top surfaces -->
+<path d="M258 278h108v22H258z" fill="#fff" opacity=".38"/>
+<path d="m690 302 57 54-17 17-57-54z" fill="#fff" opacity=".42"/>
+<path d="m590 650 54 55-17 17-54-55z" fill="#fff" opacity=".4"/>
+<!-- keystroke spark -->
+<path d="m793 194 20 54 53 22-53 20-20 55-20-55-54-20 54-22 20-54Z" fill="#FFE17A"/>
+<circle cx="226" cy="814" r="21" fill="#FFE17A"/>
+</svg>
