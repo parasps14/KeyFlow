@@ -28,7 +28,7 @@ export default function Page() {
     else setNote('Reach 90% accuracy to pass. Press Enter to try again.');
   };
   const n = hist.length, avg = k => n ? Math.round(hist.reduce((a, b) => a + b[k], 0) / n) : 0;
-  if (!ready) return null;
+  if (!ready) return <main><h1>KeyFlow – Free Touch Typing Trainer</h1><p className="hint">Typing speed test, touch typing lessons, C and C++ coding practice and typing games. Loading…</p></main>;
   return <>
     <header className="nav"><b className="logo">keyflow</b>
       <nav>{TABS.map(([id, l]) => <button key={id} className={tab === id ? 'on' : ''} onClick={() => setTab(id)}>{l}</button>)}
