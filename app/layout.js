@@ -1,5 +1,19 @@
 import './globals.css';
-export const metadata = {title: 'KeyFlow – Touch Typing Trainer', description: 'Typing test, touch-typing lessons and typing games.'};
+
+const SITE = 'https://keyflow-nine-rouge.vercel.app';   // change this if you add a custom domain
+const title = 'KeyFlow – Free Touch Typing Trainer, Typing Speed Test & Coding Practice';
+const description = 'Free online typing speed test, touch typing lessons, C and C++ coding practice and typing games. Track your WPM and accuracy.';
+
+export const metadata = {
+  metadataBase: new URL(SITE),
+  title,
+  description,
+  keywords: ['typing test', 'touch typing', 'typing speed test', 'WPM test', 'learn typing', 'typing games', 'code typing practice', 'C programming typing'],
+  alternates: {canonical: '/'},
+  robots: {index: true, follow: true},
+  openGraph: {title, description, url: '/', siteName: 'KeyFlow', type: 'website'}
+};
+
 export default function RootLayout({children}) {
   return <html lang="en" data-theme="dark" suppressHydrationWarning><body>{children}</body></html>;
 }
