@@ -19,6 +19,14 @@ export default function Page() {
   useEffect(() => { setS(s => ({...s, ...load('kf_set', {}), mode: 'time', amt: 60})); setHist(load('kf_hist', [])); setHeat(load('kf_heat', {})); setLes(load('kf_les', {})); setCb(load('kf_code', {})); setReady(true); }, []);
   useEffect(() => { if (!ready) return; save('kf_set', S); document.documentElement.dataset.theme = S.theme; document.documentElement.style.setProperty('--accent', S.accent); }, [S, ready]);
 
+  useEffect(() => {   // offline support: register the service worker and store the loaded files
+    if (!('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.register('/sw.js').then(() => navigator.serviceWorker.ready).then(reg => {
+      const urls = performance.getEntriesByType('resource').map(r => r.name).filter(u => u.startsWith(location.origin));
+      reg.active?.postMessage({type: 'CACHE', urls: [location.origin + '/', ...urls]});
+    }).catch(() => {});
+  }, []);
+
   const done = (r, errs) => {
     const h = [...hist, {...r, samples: undefined}].slice(-300); setHist(h); save('kf_hist', h);
     const m = {...heat}; for (const k in errs) m[k] = (m[k] || 0) + errs[k]; setHeat(m); save('kf_heat', m);
