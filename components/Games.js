@@ -6,13 +6,16 @@ import {useKeys, useRerender} from '../lib/hooks';
 
 const P = ({w}) => <><b>{w.s.slice(0, w.p)}</b>{w.s.slice(w.p)}</>;
 const words = S => poolOf(S).filter(w => w.length > 2);
+// opts = {caps, nums}: the two tick boxes shown in every game's header
+const makeWord = (S, o) => { let w = pick(words(S)); if (o.nums && Math.random() < .25) w = String(100 + Math.random() * 8900 | 0); else if (o.caps && Math.random() < .3) w = w[0].toUpperCase() + w.slice(1); return w; };
+const letterPool = o => [...('abcdefghijklmnopqrstuvwxyz' + (o.caps ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' : '') + (o.nums ? '0123456789' : ''))];
 
-function Stack({S, end}) {
+function Stack({S, opts, end}) {
   const re = useRerender(), box = useRef(), g = useRef({pile: [], cur: null, y: -48, n: 0, ok: 0, keys: 0, t0: 0, cleared: 0, score: 0, wait: .8});
   const wpm = x => x.t0 ? Math.round(x.ok / 5 / (Math.max((performance.now() - x.t0) / 1000, 3) / 60)) : 0;
   useEffect(() => { let raf, last = performance.now();
     const f = t => { const x = g.current, dt = Math.min(.05, (t - last) / 1000); last = t;
-      if (!x.cur) { if ((x.wait -= dt) <= 0) { x.cur = {s: pick(words(S)), p: 0}; x.y = -48; x.n++; } }
+      if (!x.cur) { if ((x.wait -= dt) <= 0) { x.cur = {s: makeWord(S, opts.current), p: 0}; x.y = -48; x.n++; } }
       else {
         x.y += Math.min(280, 40 + x.n * 5) * dt;                       // starts slow, faster with every word
         if (x.y >= box.current.clientHeight - 4 - x.pile.length * 46 - 44) {
@@ -31,11 +34,11 @@ function Stack({S, end}) {
     <div className="stackbox" ref={box}>{[...x.pile].reverse().map((w, i) => <div key={x.pile.length - i} className="sw">{w}</div>)}
       {x.cur && <div className="sw act fall" style={{transform: `translateY(${x.y}px)`}}><P w={x.cur} /></div>}</div></>;
 }
-function Rain({S, end}) {
+function Rain({S, opts, end}) {
   const re = useRerender(), box = useRef(), g = useRef({ws: [], lock: null, lives: 3, score: 0, sp: 0, id: 0});
   useEffect(() => { let raf, last = performance.now();
     const f = t => { const x = g.current, dt = Math.min(.05, (t - last) / 1000), h = box.current.clientHeight - 36; last = t;
-      if ((x.sp -= dt) <= 0) { x.ws.push({s: pick(words(S)), p: 0, y: 0, x: Math.random() * 76 + 2, id: x.id++}); x.sp = Math.max(.8, 2 - x.score / 1200); }
+      if ((x.sp -= dt) <= 0) { x.ws.push({s: makeWord(S, opts.current), p: 0, y: 0, x: Math.random() * 76 + 2, id: x.id++}); x.sp = Math.max(.8, 2 - x.score / 1200); }
       for (const w of [...x.ws]) { w.y += (45 + x.score / 25) * dt; if (w.y > h) { x.ws = x.ws.filter(a => a !== w); if (x.lock === w) x.lock = null; snd('err', S); if (--x.lives <= 0) return end(x.score); } }
       re(); raf = requestAnimationFrame(f); };
     raf = requestAnimationFrame(f); return () => cancelAnimationFrame(raf); }, []); // eslint-disable-line
@@ -47,24 +50,23 @@ function Rain({S, end}) {
   return <div ref={box} style={{height: '100%'}}><div className="hud">Score {x.score} · {'♥'.repeat(x.lives)}</div>
     {x.ws.map(w => <span key={w.id} className={'rw' + (w === x.lock ? ' lock' : '')} style={{left: w.x + '%', transform: `translateY(${w.y}px)`}}><P w={w} /></span>)}</div>;
 }
-const nw = mk => ({s: Array.from({length: 5}, () => pick(Math.random() < .65 ? mk : [...'abcdefghijklmnopqrstuvwxyz'])).join(''), p: 0});
-function Drill({S, end}) {
+const nw = (mk, o) => ({s: Array.from({length: 5}, () => { let c = pick(Math.random() < .65 ? mk : [...('abcdefghijklmnopqrstuvwxyz' + (o.nums ? '0123456789' : ''))]); if (o.caps && /[a-z]/.test(c) && Math.random() < .3) c = c.toUpperCase(); return c; }).join(''), p: 0});
+function Drill({S, opts, end}) {
   const re = useRerender(), g = useRef(null);
   if (!g.current) { const h = JSON.parse(localStorage.getItem('kf_heat') || '{}'), e = Object.entries(h).filter(([k]) => /^\S$/.test(k)).sort((a, b) => b[1] - a[1]).slice(0, 5).map(x => x[0]);
-    const mk = e.length ? e : [...'asdfjkl;']; g.current = {mk, known: e.length > 0, left: 45, combo: 0, score: 0, w: nw(mk)}; }
+    const mk = e.length ? e : [...'asdfjkl;']; g.current = {mk, known: e.length > 0, left: 45, combo: 0, score: 0, w: nw(mk, opts.current)}; }
   useEffect(() => { const id = setInterval(() => { const x = g.current; if (--x.left <= 0) { clearInterval(id); end(x.score); } else re(); }, 1000); return () => clearInterval(id); }, []); // eslint-disable-line
   useKeys(e => { if (e.key.length !== 1) return; e.preventDefault(); const x = g.current, w = x.w;
-    if (e.key === w.s[w.p]) { snd('key', S); x.combo++; if (++w.p === w.s.length) { x.score += 10 * (1 + (x.combo / 10 | 0)); x.w = nw(x.mk); } } else { snd('err', S); x.combo = 0; } re(); });
+    if (e.key === w.s[w.p]) { snd('key', S); x.combo++; if (++w.p === w.s.length) { x.score += 10 * (1 + (x.combo / 10 | 0)); x.w = nw(x.mk, opts.current); } } else { snd('err', S); x.combo = 0; } re(); });
   const x = g.current;
   return <><div className="hud">Score {x.score} · {x.left}s · combo {x.combo}</div>
     <div className="drill"><p>{x.known ? 'Your most-missed keys' : 'Home-row warm-up (no mistakes recorded yet)'}: {x.mk.map(k => <kbd key={k}>{k}</kbd>)}</p><div className="big"><P w={x.w} /></div></div></>;
 }
-function Letters({S, caps, end}) {
+function Letters({S, opts, end}) {
   const re = useRerender(), box = useRef(), g = useRef({bs: [], lives: 3, score: 0, sp: 0, id: 0, ok: 0, keys: 0, t0: 0});
-  const pool = [...('abcdefghijklmnopqrstuvwxyz' + (caps ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' : ''))];
   useEffect(() => { let raf, last = performance.now();
     const f = t => { const x = g.current, dt = Math.min(.05, (t - last) / 1000), el = box.current; last = t;
-      if ((x.sp -= dt) <= 0) { x.bs.push({c: pick(pool), y: -60, x: 8 + Math.random() * Math.max(10, el.clientWidth - 76), id: x.id++}); x.sp = Math.max(.55, 1.5 - x.score / 1500); }
+      if ((x.sp -= dt) <= 0) { x.bs.push({c: pick(letterPool(opts.current)), y: -60, x: 8 + Math.random() * Math.max(10, el.clientWidth - 76), id: x.id++}); x.sp = Math.max(.55, 1.5 - x.score / 1500); }
       for (const b of [...x.bs]) { b.y += (50 + x.score / 20) * dt;
         if (b.y > el.clientHeight - 60) { x.bs = x.bs.filter(a => a !== b); snd('err', S);
           if (--x.lives <= 0) { const m = Math.max((performance.now() - x.t0) / 1000, 3) / 60; return end(x.score, {wpm: x.t0 ? Math.round(x.ok / 5 / m) : 0, acc: x.keys ? Math.round(x.ok / x.keys * 100) : 100, words: x.ok, unit: 'Letters'}); } } }
@@ -75,21 +77,25 @@ function Letters({S, caps, end}) {
     if (!b) return snd('err', S);
     x.ok++; x.score += 10; x.bs = x.bs.filter(a => a !== b); snd('key', S); re(); });
   const x = g.current;
-  return <div ref={box} style={{height: '100%'}}><div className="hud">Score {x.score} · {'♥'.repeat(x.lives)} · {caps ? 'a–z and A–Z' : 'a–z only'}</div>
-    {x.bs.map(b => <span key={b.id} className={'bub' + (b.c !== b.c.toLowerCase() ? ' cap' : '')} style={{left: b.x, transform: `translateY(${b.y}px)`}}>{b.c}</span>)}</div>;
+  return <div ref={box} style={{height: '100%'}}><div className="hud">Score {x.score} · {'♥'.repeat(x.lives)} · {'a–z' + (opts.current.caps ? ' A–Z' : '') + (opts.current.nums ? ' 0–9' : '')}</div>
+    {x.bs.map(b => <span key={b.id} className={'bub' + (b.c !== b.c.toLowerCase() ? ' cap' : /\d/.test(b.c) ? ' num' : '')} style={{left: b.x, transform: `translateY(${b.y}px)`}}>{b.c}</span>)}</div>;
 }
 const GAMES = {
   stack: {t: 'Word Stack', d: 'Words fall one by one into the bucket, faster each time. Type them before they land. A full bucket ends the game.', C: Stack},
   rain: {t: 'Word Rain', d: 'Type falling words before they hit the ground. Three misses and it is over.', C: Rain},
-  letters: {t: 'Letter Rain', d: 'Pop the falling bubbles by typing their letters. Lowercase only, or turn on capital letters.', C: Letters},
+  letters: {t: 'Letter Rain', d: 'Pop the falling bubbles by typing their letters. Tick capital letters or numbers inside the game.', C: Letters},
   drill: {t: 'Weak-Key Drill', d: '45 seconds of letters from your most-mistyped keys. Build a combo.', C: Drill}
 };
 export default function Games({S}) {
-  const [caps, setCaps] = useState(false), [g, setG] = useState(null), [over, setOver] = useState(null), [k, setK] = useState(0), [best, setBest] = useState({});
-  useEffect(() => { setBest(JSON.parse(localStorage.getItem('kf_games') || '{}')); setCaps(localStorage.getItem('kf_caps') === '1'); }, []);
+  const [caps, setCaps] = useState(false), [nums, setNums] = useState(false), [g, setG] = useState(null), [over, setOver] = useState(null), [k, setK] = useState(0), [best, setBest] = useState({});
+  useEffect(() => { setBest(JSON.parse(localStorage.getItem('kf_games') || '{}')); setCaps(localStorage.getItem('kf_caps') === '1'); setNums(localStorage.getItem('kf_nums') === '1'); }, []);
+  const opts = useRef({}); opts.current = {caps, nums};
   const end = (score, extra) => { const b = {...best}, nb = score > (b[g] || 0); if (nb) { b[g] = score; setBest(b); localStorage.setItem('kf_games', JSON.stringify(b)); } setOver({score, nb, extra}); };
-  if (!g) return <><h2>Typing games</h2><label className="hint" style={{display: 'block', margin: '0 0 12px'}}><input type="checkbox" checked={caps} onChange={e => { setCaps(e.target.checked); localStorage.setItem('kf_caps', e.target.checked ? '1' : '0'); }} /> Letter Rain: include capital letters (A–Z)</label><div className="gcards">{Object.entries(GAMES).map(([id, o]) => <button key={id} className="gcard" onClick={() => { setG(id); setOver(null); }}><h3>{o.t}</h3><p>{o.d}</p><small>Best: {best[id] || 0}</small></button>)}</div></>;
+  if (!g) return <><h2>Typing games</h2><div className="gcards">{Object.entries(GAMES).map(([id, o]) => <button key={id} className="gcard" onClick={() => { setG(id); setOver(null); }}><h3>{o.t}</h3><p>{o.d}</p><small>Best: {best[id] || 0}</small></button>)}</div></>;
   const C = GAMES[g].C;
-  return <div className="panel"><div className="top"><b>{GAMES[g].t}</b><button onClick={() => setG(null)}>Close</button></div>
-    <div id="field">{over ? <div className="over"><h3>Game over</h3><p>Score {over.score}{over.nb ? ' · new best' : ''}</p>{over.extra && <div className="rs"><div><span>{over.extra.wpm}</span>WPM</div><div><span>{over.extra.acc}%</span>Accuracy</div><div><span>{over.extra.words}</span>{over.extra.unit || 'Words'}</div></div>}<button className="primary" autoFocus onClick={() => { setOver(null); setK(k + 1); }}>Play again</button></div> : <C key={k} S={S} end={end} caps={caps} />}</div></div>;
+  return <div className="panel"><div className="top"><b>{GAMES[g].t}</b><span className="opts">
+      <label><input type="checkbox" checked={caps} onChange={e => { setCaps(e.target.checked); localStorage.setItem('kf_caps', e.target.checked ? '1' : '0'); e.target.blur(); }} /> Enable capital letters</label>
+      <label><input type="checkbox" checked={nums} onChange={e => { setNums(e.target.checked); localStorage.setItem('kf_nums', e.target.checked ? '1' : '0'); e.target.blur(); }} /> Enable numbers</label></span>
+      <button onClick={() => setG(null)}>Close</button></div>
+    <div id="field">{over ? <div className="over"><h3>Game over</h3><p>Score {over.score}{over.nb ? ' · new best' : ''}</p>{over.extra && <div className="rs"><div><span>{over.extra.wpm}</span>WPM</div><div><span>{over.extra.acc}%</span>Accuracy</div><div><span>{over.extra.words}</span>{over.extra.unit || 'Words'}</div></div>}<button className="primary" autoFocus onClick={() => { setOver(null); setK(k + 1); }}>Play again</button></div> : <C key={k} S={S} end={end} opts={opts} />}</div></div>;
 }
