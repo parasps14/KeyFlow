@@ -59,17 +59,37 @@ function Drill({S, end}) {
   return <><div className="hud">Score {x.score} · {x.left}s · combo {x.combo}</div>
     <div className="drill"><p>{x.known ? 'Your most-missed keys' : 'Home-row warm-up (no mistakes recorded yet)'}: {x.mk.map(k => <kbd key={k}>{k}</kbd>)}</p><div className="big"><P w={x.w} /></div></div></>;
 }
+function Letters({S, caps, end}) {
+  const re = useRerender(), box = useRef(), g = useRef({bs: [], lives: 3, score: 0, sp: 0, id: 0, ok: 0, keys: 0, t0: 0});
+  const pool = [...('abcdefghijklmnopqrstuvwxyz' + (caps ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' : ''))];
+  useEffect(() => { let raf, last = performance.now();
+    const f = t => { const x = g.current, dt = Math.min(.05, (t - last) / 1000), el = box.current; last = t;
+      if ((x.sp -= dt) <= 0) { x.bs.push({c: pick(pool), y: -60, x: 8 + Math.random() * Math.max(10, el.clientWidth - 76), id: x.id++}); x.sp = Math.max(.55, 1.5 - x.score / 1500); }
+      for (const b of [...x.bs]) { b.y += (50 + x.score / 20) * dt;
+        if (b.y > el.clientHeight - 60) { x.bs = x.bs.filter(a => a !== b); snd('err', S);
+          if (--x.lives <= 0) { const m = Math.max((performance.now() - x.t0) / 1000, 3) / 60; return end(x.score, {wpm: x.t0 ? Math.round(x.ok / 5 / m) : 0, acc: x.keys ? Math.round(x.ok / x.keys * 100) : 100, words: x.ok, unit: 'Letters'}); } } }
+      re(); raf = requestAnimationFrame(f); };
+    raf = requestAnimationFrame(f); return () => cancelAnimationFrame(raf); }, []); // eslint-disable-line
+  useKeys(e => { if (e.key.length !== 1) return; e.preventDefault(); const x = g.current; if (!x.t0) x.t0 = performance.now(); x.keys++;
+    const b = x.bs.filter(a => a.c === e.key).sort((a, c) => c.y - a.y)[0];
+    if (!b) return snd('err', S);
+    x.ok++; x.score += 10; x.bs = x.bs.filter(a => a !== b); snd('key', S); re(); });
+  const x = g.current;
+  return <div ref={box} style={{height: '100%'}}><div className="hud">Score {x.score} · {'♥'.repeat(x.lives)} · {caps ? 'a–z and A–Z' : 'a–z only'}</div>
+    {x.bs.map(b => <span key={b.id} className={'bub' + (b.c !== b.c.toLowerCase() ? ' cap' : '')} style={{left: b.x, transform: `translateY(${b.y}px)`}}>{b.c}</span>)}</div>;
+}
 const GAMES = {
   stack: {t: 'Word Stack', d: 'Words fall one by one into the bucket, faster each time. Type them before they land. A full bucket ends the game.', C: Stack},
   rain: {t: 'Word Rain', d: 'Type falling words before they hit the ground. Three misses and it is over.', C: Rain},
+  letters: {t: 'Letter Rain', d: 'Pop the falling bubbles by typing their letters. Lowercase only, or turn on capital letters.', C: Letters},
   drill: {t: 'Weak-Key Drill', d: '45 seconds of letters from your most-mistyped keys. Build a combo.', C: Drill}
 };
 export default function Games({S}) {
-  const [g, setG] = useState(null), [over, setOver] = useState(null), [k, setK] = useState(0), [best, setBest] = useState({});
-  useEffect(() => setBest(JSON.parse(localStorage.getItem('kf_games') || '{}')), []);
+  const [caps, setCaps] = useState(false), [g, setG] = useState(null), [over, setOver] = useState(null), [k, setK] = useState(0), [best, setBest] = useState({});
+  useEffect(() => { setBest(JSON.parse(localStorage.getItem('kf_games') || '{}')); setCaps(localStorage.getItem('kf_caps') === '1'); }, []);
   const end = (score, extra) => { const b = {...best}, nb = score > (b[g] || 0); if (nb) { b[g] = score; setBest(b); localStorage.setItem('kf_games', JSON.stringify(b)); } setOver({score, nb, extra}); };
-  if (!g) return <><h2>Typing games</h2><div className="gcards">{Object.entries(GAMES).map(([id, o]) => <button key={id} className="gcard" onClick={() => { setG(id); setOver(null); }}><h3>{o.t}</h3><p>{o.d}</p><small>Best: {best[id] || 0}</small></button>)}</div></>;
+  if (!g) return <><h2>Typing games</h2><label className="hint" style={{display: 'block', margin: '0 0 12px'}}><input type="checkbox" checked={caps} onChange={e => { setCaps(e.target.checked); localStorage.setItem('kf_caps', e.target.checked ? '1' : '0'); }} /> Letter Rain: include capital letters (A–Z)</label><div className="gcards">{Object.entries(GAMES).map(([id, o]) => <button key={id} className="gcard" onClick={() => { setG(id); setOver(null); }}><h3>{o.t}</h3><p>{o.d}</p><small>Best: {best[id] || 0}</small></button>)}</div></>;
   const C = GAMES[g].C;
   return <div className="panel"><div className="top"><b>{GAMES[g].t}</b><button onClick={() => setG(null)}>Close</button></div>
-    <div id="field">{over ? <div className="over"><h3>Game over</h3><p>Score {over.score}{over.nb ? ' · new best' : ''}</p>{over.extra && <div className="rs"><div><span>{over.extra.wpm}</span>WPM</div><div><span>{over.extra.acc}%</span>Accuracy</div><div><span>{over.extra.words}</span>Words</div></div>}<button className="primary" autoFocus onClick={() => { setOver(null); setK(k + 1); }}>Play again</button></div> : <C key={k} S={S} end={end} />}</div></div>;
+    <div id="field">{over ? <div className="over"><h3>Game over</h3><p>Score {over.score}{over.nb ? ' · new best' : ''}</p>{over.extra && <div className="rs"><div><span>{over.extra.wpm}</span>WPM</div><div><span>{over.extra.acc}%</span>Accuracy</div><div><span>{over.extra.words}</span>{over.extra.unit || 'Words'}</div></div>}<button className="primary" autoFocus onClick={() => { setOver(null); setK(k + 1); }}>Play again</button></div> : <C key={k} S={S} end={end} caps={caps} />}</div></div>;
 }
