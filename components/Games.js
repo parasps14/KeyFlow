@@ -11,15 +11,16 @@ const makeWord = (S, o) => { let w = pick(words(S)); if (o.nums && Math.random()
 const letterPool = o => [...('abcdefghijklmnopqrstuvwxyz' + (o.caps ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' : '') + (o.nums ? '0123456789' : ''))];
 
 function Stack({S, opts, end}) {
-  const re = useRerender(), box = useRef(), g = useRef({pile: [], cur: null, y: -48, n: 0, ok: 0, keys: 0, t0: 0, cleared: 0, score: 0, wait: .8});
+  const re = useRerender(), box = useRef(), g = useRef({pile: [], cur: null, y: -48, n: 0, v: 40, ok: 0, keys: 0, t0: 0, cleared: 0, score: 0, wait: .8});
   const wpm = x => x.t0 ? Math.round(x.ok / 5 / (Math.max((performance.now() - x.t0) / 1000, 3) / 60)) : 0;
   useEffect(() => { let raf, last = performance.now();
     const f = t => { const x = g.current, dt = Math.min(.05, (t - last) / 1000); last = t;
-      if (!x.cur) { if ((x.wait -= dt) <= 0) { x.cur = {s: makeWord(S, opts.current), p: 0}; x.y = -48; x.n++; } }
+      if (!x.cur) { if ((x.wait -= dt) <= 0) { x.cur = {s: makeWord(S, opts.current), p: 0}; x.y = -48; x.n++; x.v = Math.min(280, x.v + 5); } }
       else {
-        x.y += Math.min(280, 40 + x.n * 5) * dt;                       // starts slow, faster with every word
+        x.y += x.v * dt;                       // starts slow, faster with every word
         if (x.y >= box.current.clientHeight - 4 - x.pile.length * 46 - 44) {
-          x.pile.push(x.cur.s); x.cur = null; x.wait = .6; snd('err', S);
+          x.pile.push(x.cur.s); x.cur = null; x.wait = 1; x.v = Math.max(35, x.v * .75);   // a landed word slows the fall so you can catch up
+          snd('err', S);
           if (x.pile.length >= 7) { re(); return end(x.score, {wpm: wpm(x), acc: x.keys ? Math.round(x.ok / x.keys * 100) : 100, words: x.cleared}); }
         }
       }
